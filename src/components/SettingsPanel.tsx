@@ -1,5 +1,6 @@
 import { isPersonal, somaCloudEnabled } from "../app/edition";
 import { SomaAccountSection } from "./settings/SomaAccountSection";
+import { useSoma } from "../features/soma/access";
 import { Settings } from "lucide-react";
 import type { ThemeMode } from "../app/useThemeMode";
 import type {
@@ -77,6 +78,7 @@ export function SettingsPanel({
   knowledgeVault,
   deadlineNotifications,
 }: SettingsPanelProps) {
+  const soma = useSoma();
   return (
     <section className="os-settings flex h-full min-h-0 flex-col overflow-hidden rounded-md border border-slate-300 bg-white dark:border-neutral-800 dark:bg-black">
       <div className="os-settings-heading flex h-11 shrink-0 items-center gap-2 border-b border-slate-200 px-3 text-sm font-semibold text-slate-900 dark:text-neutral-100">
@@ -88,12 +90,13 @@ export function SettingsPanel({
       </div>
 
       <div className="os-settings-groups min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+        {soma && <SomaAccountSection />}
         <AppearanceSettingsSection
           themeMode={themeMode}
           onChangeThemeMode={onChangeThemeMode}
         />
         <DeadlineNotificationSettingsSection notifications={deadlineNotifications} />
-        <SomaAccountSection />
+        {!soma && <SomaAccountSection />}
         {isPersonal && iosNavigation && <KnowledgeVaultSettingsSection vault={knowledgeVault} />}
         {isPersonal && !somaCloudEnabled && <SupabaseSettingsSection
           authEmail={authEmail}

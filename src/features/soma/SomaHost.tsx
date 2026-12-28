@@ -3,7 +3,7 @@ import { ArrowLeft, Cloud } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { editionName, somaCloudEnabled } from "../../app/edition";
-import { SomaAccess } from "./access";
+import { SomaAccess, useAccountStatus } from "./access";
 import { SomaAuthScreen } from "./auth/SomaAuthScreen";
 import { SomaAuthLayout } from "./auth/SomaAuthLayout";
 import { cotekTheme, type AuthTheme } from "./auth/authTheme";
@@ -23,7 +23,8 @@ const editionTheme = { ...cotekTheme, appName: editionName };
 export function ConnectedHost({ children, theme = editionTheme }: { children: ReactNode; theme?: AuthTheme }) {
   const [current, setCurrent] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
-  const [open, setOpen] = useState(true);
+  const [destination, setDestination] = useState<"workspace" | "account" | null>("workspace");
+  const open = destination !== null;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [sync, setSync] = useState<WorkspaceSync | null>(null);
@@ -31,13 +32,13 @@ export function ConnectedHost({ children, theme = editionTheme }: { children: Re
   const nonce = current?.nonce;
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
-  const show = useCallback(() => {
+  const show = useCallback((target: "workspace" | "account") => {
     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
       trigger.current = document.activeElement;
     }
-    setOpen(true);
+    setDestination(target);
   }, []);
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => setDestination(null), []);
   useEffect(() => {
     let alive = true;
     native.profile().then(p => { if (alive) setCurrent(p); })
@@ -111,12 +112,19 @@ export function ConnectedHost({ children, theme = editionTheme }: { children: Re
     }
   }
   const workspace = current && sync ? sync : null;
+  const { detail, expired } = useAccountStatus(current, workspace);
   useLayoutEffect(() => {
     if (open && workspace) {
-      dialog.current?.querySelector<HTMLButtonElement>(".soma-workspace-header button")?.focus();
+      const dialogRoot = dialog.current;
+      const target = dialogRoot?.querySelector<HTMLElement>(".auth-heading h1")
+        ?? dialogRoot?.querySelector<HTMLElement>(".soma-workspace-header button");
+      target?.focus({ preventScroll: true });
     }
-  }, [open, workspace]);
-  return <SomaAccess.Provider value={{ login: current?.login, open: show }}>
+  }, [destination, open, workspace]);
+  return <SomaAccess.Provider value={{
+    login: current?.login, detail, open: () => show("workspace"),
+    manage: () => show(current ? "account" : "workspace"),
+  }}>
     {children}
     <dialog ref={dialog} className={workspace ? "soma-dialog" : "soma-dialog soma-auth-dialog"}
       aria-label="SOMA 계정 공간"
@@ -148,6 +156,8 @@ export function ConnectedHost({ children, theme = editionTheme }: { children: Re
           </header>
           <WorkspacePanel key={current.nonce} profile={current} sync={workspace} onLogout={end}
             theme={theme} active={open} onClose={close}
+            expired={expired} directAccount={destination === "account"}
+            onResumeEditor={() => setDestination("workspace")}
             onVerified={updated => setCurrent(active => active?.nonce === updated.nonce ? updated : active)} />
         </> : open && (!ready || current || busy) ?
           <SomaAuthLayout theme={theme} step="checking" close={close} locked={busy}
@@ -155,7 +165,7 @@ export function ConnectedHost({ children, theme = editionTheme }: { children: Re
             <p role="status">{busy ? "로그아웃하고 있습니다." : "계정을 확인하고 있습니다."}</p>
           </SomaAuthLayout>
           : open ? <SomaAuthScreen theme={theme} api={native} notice={message} onClose={close}
-            onSuccess={profile => { setMessage(""); setCurrent(profile); }} /> : null}
+            onSuccess={profile => { setDestination("workspace"); setMessage(""); setCurrent(profile); }} /> : null}
       </section>
     </dialog>
   </SomaAccess.Provider>;

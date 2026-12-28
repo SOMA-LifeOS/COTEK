@@ -17,11 +17,13 @@ interface Props {
   onClose(): void;
   onBack?(): void;
   blocked?: boolean;
+  logoutDisabled?: boolean;
+  onResumeEditor?(): void;
   children?: ReactNode;
 }
 
 export function SomaAccount({
-  api, theme, profile, onVerified, onLogout, onClose, onBack, blocked, children,
+  api, theme, profile, onVerified, onLogout, onClose, onBack, blocked, logoutDisabled, onResumeEditor, children,
 }: Props) {
   const [address, setAddress] = useState(profile.email ?? "");
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -79,12 +81,17 @@ export function SomaAccount({
         onClick={editAddress}>이메일 수정 또는 코드 다시 받기</button>}
     </>}
     <div className="auth-session">
+      {onResumeEditor && <>
+        <p role="status">작성 중인 내용이 있습니다. 편집을 마친 뒤 로그아웃하세요.</p>
+        <button type="button" className="auth-text" onClick={onResumeEditor} disabled={locked}>편집으로 돌아가기</button>
+      </>}
       {children}
       {!blocked && <p>로그인 만료 예정 · {new Date(profile.expires).toLocaleString("ko-KR")}</p>}
-      <button className="auth-outline" type="button" onClick={() => void onLogout(false)} disabled={busy}>
+      {!blocked && <p>모든 기기에서 로그아웃하면 다른 SOMA 앱의 로그인도 종료됩니다.</p>}
+      <button className="auth-outline" type="button" onClick={() => void onLogout(false)} disabled={busy || logoutDisabled}>
         <LogOut aria-hidden />이 기기에서 로그아웃
       </button>
-      {!blocked && <button className="auth-text" type="button" onClick={() => void onLogout(true)} disabled={busy}>
+      {!blocked && <button className="auth-text" type="button" onClick={() => void onLogout(true)} disabled={busy || logoutDisabled}>
         모든 기기에서 로그아웃
       </button>}
       <button type="button" className="auth-quiet" onClick={onClose} disabled={locked}>기기 기록으로 돌아가기</button>
