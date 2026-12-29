@@ -3,7 +3,7 @@ name: COTEK SOMA iOS
 on:
   workflow_dispatch:
   push:
-    branches: ['feat/soma-*']
+    branches: [main, 'feat/soma-*']
     paths:
       - '.github/workflows/soma-ios.yml'
       - 'src/**'
@@ -21,6 +21,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  device-ipa:
+    # No signing identity, provisioning profile, server key or test fixture.
+    if: github.event.repository.private == false
+    runs-on: xcode-27
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Build the unsigned COTEK Public iPhone app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == 27.* ]]
+          command -v xcodegen || brew install xcodegen
+          unset COTEK_SOMA_LOCAL COTEK_SOMA_PROJECT_REF TAURI_COTEK_SIMULATOR_CA SOMA_SIMULATOR_ONLY
+          python3 scripts/ios-device-checks.py
+          cd "$(node scripts/stage-public.mjs "$RUNNER_TEMP/cotek-device-public")"
+          npm ci
+          npm run setup:ios -- --ci
+          npm run build:ios -- --ci --target aarch64 --no-sign
+          output="$RUNNER_TEMP/cotek-device"
+          python3 scripts/verify-ios-device.py src-tauri/gen/apple "$output"
+          xcrun lipo -verify_arch arm64 "$output/native"
+          node scripts/verify-edition.mjs ios public "$output/native"
+          (cd "$output" && shasum -a 256 COTEK-Public-unsigned.ipa > COTEK-Public-unsigned.ipa.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cotek-public-ios-unsigned-ipa
+          path: |
+            ${{ runner.temp }}/cotek-device/COTEK-Public-unsigned.ipa
+            ${{ runner.temp }}/cotek-device/COTEK-Public-unsigned.ipa.sha256
+          retention-days: 1
+          if-no-files-found: error
+
   account-forms:
     # Only synthetic enrolment against an ephemeral loopback fixture.
     # The job receives no credentials or live project configuration.
