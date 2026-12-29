@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ChevronRight, CircleUserRound } from "lucide-react";
-import { editionName, isPersonal, somaLocalEnabled } from "../../app/edition";
+import { editionName, somaLocalEnabled } from "../../app/edition";
 import { useSoma } from "../../features/soma/access";
 
 interface Profile {
@@ -34,15 +34,13 @@ export function SomaAccountSection() {
   );
   return (
     <section className="space-y-2 rounded-md border border-slate-200 p-3 text-sm dark:border-neutral-800">
-      <h2 className="font-semibold">{editionName} · SOMA ID</h2>
+      <h2 className="font-semibold">SOMA 계정</h2>
       <p className="text-xs leading-5 text-slate-600 dark:text-neutral-400">
-        {isPersonal
-          ? "기존 동기화 계정과 데이터는 그대로 유지됩니다. SOMA ID와 자동으로 합쳐지지 않습니다."
-          : "메모, 일정, 할 일은 이 기기에 저장됩니다. SOMA 로그인 후에도 자동 전송되지 않습니다."}
+        메모, 일정, 할 일은 이 기기에 저장됩니다. SOMA에 자동으로 전송되지 않습니다.
       </p>
       {somaLocalEnabled && isTauri()
         ? <LocalAccount />
-        : <p className="text-xs">이 빌드에서는 SOMA 로그인을 사용할 수 없습니다.</p>}
+        : <p className="text-xs leading-5">SOMA에 로그인하려면 {editionName} 앱을 열어 주세요.</p>}
     </section>
   );
 }

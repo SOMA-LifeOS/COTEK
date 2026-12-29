@@ -56,9 +56,9 @@ export function useFinanceCalendar({
         const summaries = await Promise.resolve().then(() => query.loadSummaries(query.fromDate, query.toDate));
         if (active.current !== lifetime) return;
         setResult({ query, financeByDate: indexFinanceSummaries(summaries), isLoading: false, error: null, lastFetchedAt: new Date().toISOString() });
-      } catch (caughtError) {
+      } catch {
         if (active.current !== lifetime) return;
-        const message = caughtError instanceof Error ? caughtError.message : "CashOS 요약을 읽지 못했습니다. 연결 설정을 확인한 뒤 다시 시도해 주세요.";
+        const message = "LUCA 요약을 읽지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.";
         setResult(current => ({ ...previous(current), isLoading: false, error: message }));
       } finally {
         if (inFlight.current?.lifetime === lifetime) inFlight.current = null;

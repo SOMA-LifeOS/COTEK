@@ -27,7 +27,7 @@ const viewDescriptions: Record<AppTab, string> = {
   home: "오늘의 상태와 다음 행동",
   records: "날짜별 기록과 상세 내용",
   projects: "프로젝트와 워크스트림 운영",
-  settings: "동기화와 앱 환경",
+  settings: "SOMA 계정과 앱 환경",
 };
 
 function getSaveLabel(saveState: SaveState): string {
@@ -68,9 +68,9 @@ export function HeaderBar({
   syncStatus,
   saveState,
 }: HeaderBarProps) {
-  const ios = getPlatformCapabilities().isIOS;
+  const { isIOS: ios, isAndroid } = getPlatformCapabilities();
   const soma = useSoma();
-  const DeviceIcon = ios ? Smartphone : Monitor;
+  const DeviceIcon = ios || isAndroid ? Smartphone : Monitor;
   const SyncIcon =
     syncStatus.mode === "offline" || syncStatus.mode === "local-only"
       ? CloudOff
@@ -90,7 +90,7 @@ export function HeaderBar({
           </p>}
         </div>
 
-        {soma && <button type="button" className="ml-auto flex min-h-10 min-w-0 items-center gap-1.5 rounded-lg border border-teal-600/30 px-3 text-xs font-semibold text-teal-800 dark:text-teal-300"
+        {soma && <button type="button" aria-haspopup="dialog" className="ml-auto flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border border-teal-600/30 px-3 text-xs font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700 dark:text-teal-300 dark:focus-visible:outline-teal-300"
           data-soma-open="" onClick={soma.open}><Cloud size={15} aria-hidden /><span className="truncate">{soma.login ? "SOMA · " + soma.login : "SOMA 로그인"}</span></button>}
         {!ios && <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-neutral-400">
           {APP_TAB_LABELS[activeView]}

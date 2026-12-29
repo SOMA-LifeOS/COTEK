@@ -216,30 +216,19 @@ function DeviceApp() {
                 iosNavigation={getPlatformCapabilities().isIOS ? { resumeLastScreen, setResumeLastScreen } : undefined}
                 deadlineNotifications={deadlineNotifications}
                 activeDevices={memo.activeDevices}
-                authEmail={memo.authEmail}
                 autostartEnabled={memo.autostartEnabled}
                 autostartSupported={memo.autostartSupported}
                 currentDeviceId={memo.device?.id ?? null}
-                isManualSyncing={memo.isManualSyncing}
-                isSupabaseConfigured={memo.isSupabaseConfigured}
-                isAuthenticated={memo.isAuthenticated}
-                supabaseConfig={memo.supabaseConfig}
-                syncStatus={memo.syncStatus}
                 themeMode={themeMode}
-                userId={memo.userId}
                 onChangeThemeMode={setThemeMode}
                 quickCaptureShortcutPreference={
                   quickCapture.shortcutPreference
                 }
                 quickCaptureShortcutStatus={quickCapture.shortcutStatus}
-                onManualSync={memo.manualSync}
                 onRefreshGitHubStatus={github.refreshStatus}
                 onRefreshQuickCaptureShortcutStatus={
                   quickCapture.refreshShortcutStatus
                 }
-                onSaveSupabaseConfig={memo.saveSupabaseConfig}
-                onSignIn={memo.signIn}
-                onSignOut={memo.signOut}
                 onSaveQuickCaptureShortcutPreference={
                   quickCapture.setShortcutPreference
                 }

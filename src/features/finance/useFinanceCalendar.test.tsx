@@ -23,7 +23,8 @@ describe("finance request ownership", () => {
   it("recovers when a transport throws before returning a promise", async () => {
     const loadSummaries = vi.fn().mockImplementationOnce(() => { throw new Error("no client"); }).mockResolvedValueOnce([]);
     await render({ enabled: true, visibleMonth: "2026-11-06", loadSummaries });
-    expect(result.error).toBe("no client");
+    expect(result.error).toContain("LUCA");
+    expect(result.error).not.toContain("no client");
     await act(async () => result.refresh());
     expect(result.error).toBeNull();
     expect(loadSummaries).toHaveBeenCalledTimes(2);
@@ -94,7 +95,8 @@ describe("finance request ownership", () => {
     const loadSummaries = vi.fn().mockResolvedValueOnce([row("2026-11-06")]).mockRejectedValueOnce(new Error("network unavailable")).mockResolvedValueOnce([]);
     await render({ enabled: true, visibleMonth: "2026-11-06", loadSummaries });
     await act(async () => result.refresh());
-    expect(result.error).toBe("network unavailable");
+    expect(result.error).toContain("LUCA");
+    expect(result.error).not.toContain("network unavailable");
     expect(result.financeByDate["2026-11-06"].entryCount).toBe(1);
     await act(async () => result.refresh());
     expect(result.error).toBeNull();

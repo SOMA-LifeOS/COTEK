@@ -1,0 +1,70 @@
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defaultDeadlineSettings } from "../features/deadline-notifications/deadlineStorage";
+import { SomaAccess } from "../features/soma/access";
+import { SettingsPanel } from "./SettingsPanel";
+
+const edition = vi.hoisted(() => ({ personal: false }));
+vi.mock("../app/edition", () => ({
+  get isPersonal() { return edition.personal; },
+  editionName: "COTEK",
+  somaCloudEnabled: true,
+  somaLocalEnabled: false,
+}));
+vi.mock("./settings/GitHubSettingsSection", () => ({ GitHubSettingsSection: () => null }));
+
+const noOp = async () => {};
+function renderSettings(login?: string) {
+  const manage = vi.fn();
+  const open = vi.fn();
+  const panel = (
+    <SettingsPanel activeDevices={[]} currentDeviceId={null} autostartEnabled={false}
+      autostartSupported={false} themeMode="system" quickCaptureShortcutPreference=""
+      quickCaptureShortcutStatus={{ registered: false, shortcut: "", supported: false, error: null }}
+      onRefreshQuickCaptureShortcutStatus={noOp} onToggleAutostart={noOp}
+      onChangeThemeMode={vi.fn()} onRefreshGitHubStatus={noOp} onSaveQuickCaptureShortcutPreference={vi.fn()}
+      deadlineNotifications={{ status: { permission: "unsupported", exactGranted: false, count: 0, error: null },
+        settings: defaultDeadlineSettings, busy: false, blocked: false, error: null, enabled: false,
+        setEnabled: noOp, setTime: vi.fn(), openExactSettings: noOp }}
+      knowledgeVault={{ config: { supported: false, vaultPath: null }, isLoading: false, isReconciling: false,
+        missingDocumentIds: [], error: null, savePath: noOp, choosePath: noOp, reconcile: noOp }} />
+  );
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(login === undefined ? panel : (
+      <SomaAccess.Provider value={{ login, manage, open, detail: login || "아이디 없이 사용 중" }}>
+        {panel}
+      </SomaAccess.Provider>
+    ));
+  });
+  return { renderer, manage, open };
+}
+
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe.each([true, false])("hosted account settings (personal=%s)", personal => {
+  it.each(["", "sample-user"])("puts a single account entry first on Android (%s)", login => {
+    edition.personal = personal;
+    vi.stubGlobal("window", { __TAURI_INTERNALS__: {}, __PERSONAL_OS_TARGET__: "android" });
+    const { renderer, manage, open } = renderSettings(login);
+    const text = JSON.stringify(renderer.toJSON());
+    const [first] = renderer.root.findAllByType("button");
+    expect(first.props["aria-haspopup"]).toBe("dialog");
+    expect(first.findByProps({ children: login ? "SOMA 계정 관리" : "SOMA 로그인" })).toBeDefined();
+    expect(text).not.toMatch(/Supabase|SOMA ID|활성 기기|자동 실행|수동 동기화/);
+    expect(renderer.root.findAllByType("input").some(input => ["url", "email", "password"].includes(input.props.type))).toBe(false);
+    act(() => first.props.onClick());
+    expect(manage).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+    act(() => renderer.unmount());
+  });
+
+  it("keeps the browser preview local without an alternative sign-in form", () => {
+    edition.personal = personal;
+    const { renderer } = renderSettings();
+    const text = JSON.stringify(renderer.toJSON());
+    expect(text).toContain("앱을 열어 주세요");
+    expect(text).not.toMatch(/Supabase|SOMA ID|테스트 계정|데이터 편집기/);
+    act(() => renderer.unmount());
+  });
+});

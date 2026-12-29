@@ -4,16 +4,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resolveRoot, RootErrorBoundary, getBootstrapErrorMessage } from "./main";
 
+const lab = vi.hoisted(() => ({ enabled: false }));
+vi.mock("./app/edition", async importOriginal => ({
+  ...await importOriginal<typeof import("./app/edition")>(),
+  get somaLocalEnabled() { return lab.enabled; },
+}));
+
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({ label: "db-editor" }),
 }));
 
 afterEach(() => {
+  lab.enabled = false;
   vi.restoreAllMocks();
 });
 
 describe("application bootstrap fallback", () => {
-  it("resolves the DB Editor component for the db-editor window", async () => {
+  it.each([true, false])("opens the editor only in a local developer build (lab=%s)", async local => {
+    lab.enabled = local;
     const previousWindow = (globalThis as { window?: unknown }).window;
     Object.defineProperty(globalThis, "window", {
       configurable: true,
@@ -25,7 +33,7 @@ describe("application bootstrap fallback", () => {
       const { DbEditorApp } = await import("./features/db-editor/DbEditorApp");
       const application = await resolveRoot();
 
-      expect((application as ReactElement).type).toBe(DbEditorApp);
+      expect((application as ReactElement).type === DbEditorApp).toBe(local);
     } finally {
       if (previousWindow === undefined) {
         Reflect.deleteProperty(globalThis, "window");

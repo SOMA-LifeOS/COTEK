@@ -58,7 +58,11 @@ describe("connected app summaries", () => {
     await act(async () => renderer!.update(<ConnectedAppsPanel {...value} syncStatus={{ ...value.syncStatus, isOnline: false, mode: "offline" }} />));
     expect(text()).toContain("오프라인 · 저장된 요약");
     await act(async () => renderer!.update(<ConnectedAppsPanel {...value} enabled={false} />));
-    expect(text()).toContain("로그인 필요"); expect(text()).not.toContain("마지막 조회");
+    expect(text()).toContain("TERON");
+    expect(text()).toContain("LUCA");
+    expect(text()).not.toMatch(/로그인|Supabase|마지막 조회|단백질|연결 설정/);
+    act(() => renderer!.root.findByType("button").props.onClick());
+    expect(value.onOpenRecords).toHaveBeenCalledWith("fitness", value.today);
   });
   it("does not treat unread empty facade arrays as a received cache", async () => {
     const value = props();
