@@ -16,7 +16,7 @@ export function SomaAccountSection() {
   const soma = useSoma();
   if (soma) return (
     <section className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-slate-200 bg-white p-3 text-sm dark:border-neutral-800 dark:bg-black">
-      <button type="button" onClick={soma.manage} aria-haspopup="dialog"
+      <button type="button" data-soma-open="" onClick={soma.manage} aria-haspopup="dialog"
         className="flex min-h-12 min-w-0 grow basis-72 items-center gap-3 rounded-md text-left text-slate-900 hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700 dark:text-neutral-100 dark:hover:text-teal-300 dark:focus-visible:outline-teal-300">
         <CircleUserRound size={24} aria-hidden className="shrink-0 text-teal-800 dark:text-teal-300" />
         <span className="min-w-0 flex-1">

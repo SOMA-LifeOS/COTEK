@@ -41,8 +41,8 @@ export function AppearanceSettingsSection({
               onClick={() => onChangeThemeMode(value)}
               className={
                 isSelected
-                  ? "inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-white px-2 text-xs font-semibold text-slate-950 shadow-sm transition dark:bg-neutral-800 dark:text-white"
-                  : "inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold text-slate-600 transition hover:bg-white/70 hover:text-slate-950 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100"
+                  ? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-white px-2 text-xs font-semibold text-slate-950 shadow-sm transition dark:bg-neutral-800 dark:text-white"
+                  : "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold text-slate-600 transition hover:bg-white/70 hover:text-slate-950 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100"
               }
               aria-pressed={isSelected}
             >

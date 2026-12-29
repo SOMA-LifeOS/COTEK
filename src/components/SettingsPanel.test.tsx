@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultDeadlineSettings } from "../features/deadline-notifications/deadlineStorage";
 import { SomaAccess } from "../features/soma/access";
 import { SettingsPanel } from "./SettingsPanel";
+import { HeaderBar } from "./HeaderBar";
 
 const edition = vi.hoisted(() => ({ personal: false }));
 vi.mock("../app/edition", () => ({
@@ -33,6 +34,8 @@ function renderSettings(login?: string) {
   act(() => {
     renderer = create(login === undefined ? panel : (
       <SomaAccess.Provider value={{ login, manage, open, detail: login || "아이디 없이 사용 중" }}>
+        <HeaderBar activeView="settings" device={null} saveState="saved"
+          syncStatus={{ mode: "local-only", label: "", detail: "", isOnline: true, lastSyncedAt: null, isConfigured: false }} />
         {panel}
       </SomaAccess.Provider>
     ));
@@ -49,6 +52,8 @@ describe.each([true, false])("hosted account settings (personal=%s)", personal =
     const { renderer, manage, open } = renderSettings(login);
     const text = JSON.stringify(renderer.toJSON());
     const [first] = renderer.root.findAllByType("button");
+    expect(renderer.root.findAllByProps({ "data-soma-open": "" })).toHaveLength(1);
+    expect(renderer.root.findByType("header").findAllByType("button")).toHaveLength(0);
     expect(first.props["aria-haspopup"]).toBe("dialog");
     expect(first.findByProps({ children: login ? "SOMA 계정 관리" : "SOMA 로그인" })).toBeDefined();
     expect(text).not.toMatch(/Supabase|SOMA ID|활성 기기|자동 실행|수동 동기화/);
