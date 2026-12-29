@@ -81,10 +81,16 @@ function getNormalizedScopedFields(value: Record<string, unknown>) {
       : "both";
   const metadata = isRecord(value.metadata) ? value.metadata : {};
 
+  // A v1 reader must never relabel an unknown future record as v1 on save.
+  if (value.contractVersion != null && value.contractVersion !== 1) {
+    throw new Error(recoveryMessage);
+  }
+
   return {
     sourceApp,
     scope,
     metadata,
+    ...(value.contractVersion === 1 ? { contractVersion: 1 as const } : {}),
   };
 }
 
@@ -452,14 +458,16 @@ function normalizeWorkoutRecord(value: unknown): LegacyWorkoutRecordV1 | null {
     workoutType,
     category: value.category,
     exerciseName: value.exerciseName,
+    // Fitness publishes these measurements for strength and other sessions too.
+    // Category filters belong in the view, never in checkpoint migration.
     durationSeconds:
-      workoutType === "cardio" && typeof value.durationSeconds === "number"
+      typeof value.durationSeconds === "number"
         ? value.durationSeconds
-        : workoutType === "cardio" && typeof value.durationMinutes === "number"
+        : value.durationSeconds === undefined && typeof value.durationMinutes === "number"
           ? value.durationMinutes * 60
           : null,
     averageHeartRate:
-      workoutType === "cardio" && typeof value.averageHeartRate === "number"
+      typeof value.averageHeartRate === "number"
         ? value.averageHeartRate
         : null,
     ...getNormalizedScopedFields(value),
