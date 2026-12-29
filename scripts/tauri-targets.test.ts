@@ -30,6 +30,10 @@ it.each([false, true])("ships hosted SOMA by default and isolates the opt-in lab
     "import.meta.env.COTEK_SOMA_LOCAL": JSON.stringify(local),
   });
   expect(JSON.stringify(loaded?.config.define)).not.toContain(project);
+  if (!local) {
+    expect(loaded?.config.envDir).toBe(false);
+    expect(loaded?.config.envPrefix).toEqual([]);
+  }
 });
 
 it.each([

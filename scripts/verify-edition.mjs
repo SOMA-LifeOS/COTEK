@@ -32,6 +32,12 @@ for (const method of cloudMethods) {
   if (!localLab) assert(js.includes(command), "cloud login not bundled");
 }
 assert(!js.includes(defaultProject) && !js.includes(project), "project target leaked to WebView");
+if (!localLab || isPublic) {
+  for (const name of ["VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"]) {
+    const value = process.env[name];
+    assert(!value || !js.includes(value), "unexpected legacy connection value in WebView");
+  }
+}
 for (const cmd of ["soma_login", "soma_profile", "soma_sign_out"]) {
   assert(main.includes("allow-" + cmd.replaceAll("_", "-")), "missing account capability");
   assert.equal(js.includes(cmd), process.env.COTEK_SOMA_LOCAL === "1", "incorrect lab mode");

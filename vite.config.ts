@@ -16,17 +16,19 @@ const build = nativeBuilds[process.env.TAURI_ENV_PLATFORM ?? ""] ?? base.build;
 const configDirectory = new URL("./src-tauri/", import.meta.url);
 const frontendDist = fileURLToPath(new URL(build.frontendDist, configDirectory));
 const localLab = process.env.COTEK_SOMA_LOCAL === "1";
+const personalLab = localLab && base.identifier === "com.yeonsik.note";
 if (localLab && process.env.COTEK_SOMA_PROJECT_REF) {
   throw new Error("Build local and hosted SOMA separately.");
 }
 
 export default defineConfig({
   plugins: [react()],
-  // Only the isolated public project has this bundle identifier.
-  envDir: base.identifier === "com.yeonsik.cotek" ? false : undefined,
+  // Keep both .env files and inherited VITE_* credentials out of hosted builds.
+  envDir: personalLab ? undefined : false,
+  envPrefix: personalLab ? "VITE_" : [],
   resolve: {
     // Hosted sessions use Rust exclusively. The old SDK is limited to the personal lab.
-    alias: base.identifier === "com.yeonsik.cotek" || !localLab ? [{
+    alias: !personalLab ? [{
       find: /^\.\/syncClientFactory$/,
       replacement: fileURLToPath(new URL("./packages/data/src/sync/publicClientFactory.ts", import.meta.url)),
     }] : [],
