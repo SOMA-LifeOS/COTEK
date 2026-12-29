@@ -15,22 +15,27 @@ const nativeBuilds: Record<string, { devUrl?: string; frontendDist: string }> = 
 const build = nativeBuilds[process.env.TAURI_ENV_PLATFORM ?? ""] ?? base.build;
 const configDirectory = new URL("./src-tauri/", import.meta.url);
 const frontendDist = fileURLToPath(new URL(build.frontendDist, configDirectory));
+const localLab = process.env.COTEK_SOMA_LOCAL === "1";
+if (localLab && process.env.COTEK_SOMA_PROJECT_REF) {
+  throw new Error("Build local and hosted SOMA separately.");
+}
 
 export default defineConfig({
   plugins: [react()],
   // Only the isolated public project has this bundle identifier.
   envDir: base.identifier === "com.yeonsik.cotek" ? false : undefined,
   resolve: {
-    alias: base.identifier === "com.yeonsik.cotek" ? [{
+    // Hosted sessions use Rust exclusively. The old SDK is limited to the personal lab.
+    alias: base.identifier === "com.yeonsik.cotek" || !localLab ? [{
       find: /^\.\/syncClientFactory$/,
       replacement: fileURLToPath(new URL("./packages/data/src/sync/publicClientFactory.ts", import.meta.url)),
     }] : [],
   },
   define: {
     "import.meta.env.COTEK_PUBLIC": JSON.stringify(base.identifier === "com.yeonsik.cotek"),
-    "import.meta.env.COTEK_SOMA_LOCAL": JSON.stringify(process.env.COTEK_SOMA_LOCAL === "1"),
+    "import.meta.env.COTEK_SOMA_LOCAL": JSON.stringify(localLab),
     // The frontend knows availability only. The endpoint is fixed in Rust.
-    "import.meta.env.COTEK_SOMA_CLOUD": JSON.stringify(Boolean(process.env.COTEK_SOMA_PROJECT_REF)),
+    "import.meta.env.COTEK_SOMA_CLOUD": JSON.stringify(!localLab),
   },
   cacheDir: `node_modules/.vite/${basename(frontendDist)}`,
   clearScreen: false,

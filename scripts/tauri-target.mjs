@@ -18,6 +18,10 @@ process.env.COTEK_BUILD_IDENTIFIER = JSON.parse(
 // selected environment names to that process. This is a public target name,
 // never an API key or a credential. Do not forward the rest of the environment.
 delete process.env.TAURI_COTEK_SOMA_PROJECT_REF;
+delete process.env.TAURI_COTEK_SOMA_LOCAL;
+if (target !== "windows" && process.env.COTEK_SOMA_LOCAL === "1") {
+  process.env.TAURI_COTEK_SOMA_LOCAL = "1";
+}
 if (target !== "windows" && process.env.COTEK_SOMA_PROJECT_REF) {
   process.env.TAURI_COTEK_SOMA_PROJECT_REF = process.env.COTEK_SOMA_PROJECT_REF;
 }

@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# The isolated local smoke suite starts at the device editor. The separate
+# soma-ios workflow covers the hosted account UI with synthetic credentials.
+env:
+  COTEK_SOMA_LOCAL: '1'
+
 concurrency:
   group: native-matrix-${{ github.ref }}
   cancel-in-progress: true
