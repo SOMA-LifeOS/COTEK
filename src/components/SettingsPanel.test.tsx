@@ -45,6 +45,26 @@ function renderSettings(login?: string) {
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
+it.each(["android", "ios"])("shows one local save status without exposing a generated name on %s", target => {
+  vi.stubGlobal("window", { __TAURI_INTERNALS__: {}, __PERSONAL_OS_TARGET__: target });
+  const device = { id: "test-device", name: "Linux armv8l 0000", lastSeenAt: "2026-08-01" };
+  const local = { mode: "local-only" as const, label: "", detail: "", isOnline: true, lastSyncedAt: null, isConfigured: false };
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(<HeaderBar activeView="home" device={device} saveState="saved" syncStatus={local} />);
+  });
+  const output = JSON.stringify(renderer.toJSON());
+  expect(output).toContain("이 기기에 자동 저장됨");
+  expect(output).not.toMatch(/Linux armv8l|로컬 저장|grid-cols-3/);
+  expect(renderer.root.findAllByProps({ role: "status" })).toHaveLength(1);
+  act(() => renderer.update(<HeaderBar activeView="home" device={device} saveState="error"
+    syncStatus={{ ...local, mode: "offline" }} />));
+  expect(JSON.stringify(renderer.toJSON())).toContain("이 기기에 저장하지 못했습니다");
+  expect(JSON.stringify(renderer.toJSON())).toContain("오프라인");
+  expect(device.name).toBe("Linux armv8l 0000");
+  act(() => renderer.unmount());
+});
+
 describe.each([true, false])("hosted account settings (personal=%s)", personal => {
   it.each(["", "sample-user"])("puts a single account entry first on Android (%s)", login => {
     edition.personal = personal;

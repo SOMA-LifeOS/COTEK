@@ -43,7 +43,7 @@ export function App() {
 }
 
 function DeviceApp() {
-  const CaptureIcon = getPlatformCapabilities().isIOS ? SquarePen : Command;
+  const CaptureIcon = getPlatformCapabilities().isAndroidLike ? SquarePen : Command;
   const memo = useLocalSyncMemo();
   const github = useEditionGitHub();
   const { setThemeMode, themeMode } = useThemeMode();
