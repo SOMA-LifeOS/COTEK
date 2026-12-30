@@ -78,7 +78,9 @@ vi.mock("../features/dev-control/DevControlPanel", () => ({ DevControlPanel: (pr
   <button onClick={props.onCreateProjectWorkspace}>새 프로젝트 열기</button>
   <button onClick={() => props.onOpenWorkstream("workstream-1")}>워크스트림 열기</button>
 </section> }));
-vi.mock("../components/SettingsPanel", () => ({ SettingsPanel: ({ onManualSync }: { onManualSync: () => void }) => <section data-panel="settings"><button onClick={onManualSync}>수동 동기화</button></section> }));
+vi.mock("../components/SettingsPanel", () => ({ SettingsPanel: (props: Record<string, unknown>) => (
+  <section data-panel="settings" data-fields={Object.keys(props)} />
+) }));
 
 let renderer: ReactTestRenderer;
 
@@ -138,8 +140,11 @@ describe("Personal OS four-tab navigation", () => {
     clickButton("설정", "주요 화면");
     expect(renderer.root.findByProps({ "data-panel": "settings" })).toBeDefined();
     expect(renderer.root.findAllByProps({ "aria-label": "주요 화면" })).toHaveLength(1);
-    clickButton("수동 동기화");
-    expect(harness.runtime.manualSync).toHaveBeenCalledOnce();
+    const fields = renderer.root.findByProps({ "data-panel": "settings" }).props["data-fields"];
+    expect(fields).not.toContain("onManualSync");
+    expect(fields).not.toContain("onSignIn");
+    expect(fields).not.toContain("onSaveSupabaseConfig");
+    expect(harness.runtime.manualSync).not.toHaveBeenCalled();
   });
 
   it("opens an activity date in the calendar and keeps memo, tasks, health under records", () => {

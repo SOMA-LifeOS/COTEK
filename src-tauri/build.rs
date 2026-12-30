@@ -3,25 +3,39 @@ fn main() {
     println!("cargo:rerun-if-env-changed=COTEK_DB_EDITOR_PROJECTS");
     println!("cargo:rerun-if-env-changed=TAURI_COTEK_SOMA_PROJECT_REF");
     println!("cargo:rerun-if-env-changed=COTEK_SOMA_LOCAL");
+    println!("cargo:rerun-if-env-changed=TAURI_COTEK_SOMA_LOCAL");
+    println!("cargo:rerun-if-changed=soma-project.txt");
     let direct = std::env::var("COTEK_SOMA_PROJECT_REF").ok();
-    let mobile = match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
-        Ok("ios" | "android") => std::env::var("TAURI_COTEK_SOMA_PROJECT_REF").ok(),
-        _ => None,
-    };
+    let is_mobile = matches!(
+        std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
+        Ok("ios" | "android")
+    );
+    let mobile = is_mobile
+        .then(|| std::env::var("TAURI_COTEK_SOMA_PROJECT_REF").ok())
+        .flatten();
+    let local = std::env::var("COTEK_SOMA_LOCAL").as_deref() == Ok("1")
+        || (is_mobile && std::env::var("TAURI_COTEK_SOMA_LOCAL").as_deref() == Ok("1"));
     if let (Some(first), Some(second)) = (&direct, &mobile) {
         assert!(first == second, "inconsistent SOMA build targets");
     }
-    if let Some(project) = direct.or(mobile) {
+    let configured = direct.or(mobile);
+    if local {
+        assert!(
+            configured.is_none(),
+            "build local and hosted SOMA separately"
+        );
+        println!("cargo:rustc-env=COTEK_SOMA_LOCAL=1");
+    } else {
+        // Public routing identifier only. Keep the endpoint in native code.
+        let project = configured
+            .as_deref()
+            .unwrap_or_else(|| include_str!("soma-project.txt").trim());
         assert!(
             project.len() == 20
                 && project
                     .bytes()
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()),
             "invalid SOMA build target"
-        );
-        assert!(
-            std::env::var("COTEK_SOMA_LOCAL").as_deref() != Ok("1"),
-            "build local and hosted SOMA separately"
         );
         println!("cargo:rustc-env=COTEK_SOMA_PROJECT_REF={project}");
     }

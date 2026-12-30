@@ -29,36 +29,36 @@ export function FinanceDailyCard({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-950 dark:text-neutral-50">
-            CashOS 현금 흐름
+            LUCA 현금 흐름
           </h3>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
             {formatKoreanDate(selectedDate)} 기준 확정 수입·지출
           </p>
         </div>
-        <button
+        {financeEnabled && <button
           type="button"
           onClick={() => void onRefresh()}
-          disabled={!financeEnabled || !isOnline || isFinanceLoading}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200"
+          disabled={!isOnline || isFinanceLoading}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${isFinanceLoading ? "animate-spin" : ""}`}
             aria-hidden="true"
           />
           새로고침
-        </button>
+        </button>}
       </div>
 
       {!financeEnabled ? (
-        <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-          CashOS와 같은 Supabase 프로젝트·계정으로 로그인하면 금융 기록이 표시됩니다.
+        <p className="mt-3 text-sm leading-5 text-slate-600 dark:text-neutral-400">
+          이 날짜의 수입과 지출은 LUCA에서 확인하세요.
         </p>
       ) : financeError ? (
         <p className="mt-3 rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:bg-rose-950/30 dark:text-rose-200">
           {financeError}
         </p>
       ) : isFinanceLoading && !lastFetchedAt ? (
-        <p role="status" className="mt-3 text-sm text-slate-600 dark:text-neutral-300">CashOS 요약을 읽고 있습니다.</p>
+        <p role="status" className="mt-3 text-sm text-slate-600 dark:text-neutral-300">LUCA 요약을 읽고 있습니다.</p>
       ) : !isOnline && !lastFetchedAt ? (
         <p role="status" className="mt-3 text-sm text-slate-600 dark:text-neutral-300">오프라인입니다. 연결 후 재무 요약을 조회합니다.</p>
       ) : selectedFinance ? (

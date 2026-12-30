@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { STORAGE_KEY } from "@personal-os/data/storage";
-import { makeNote, makeSnapshot, makeTask } from "@personal-os/data/testing";
+import { makeMealRecord, makeNote, makeSnapshot, makeTask, makeWeightRecord, makeWorkoutRecord } from "@personal-os/data/testing";
 import { loadSavedSupabaseConfig } from "./config";
 import { getOrCreateDevice } from "./device";
 import { NativeSnapshotStorage } from "./storage";
@@ -49,6 +49,51 @@ it("continues to persist device identity using only browser storage and surfaces
   expect((await getOrCreateDevice()).id).toBe(device.id);
   vi.spyOn(window.localStorage, "setItem").mockImplementation(() => { throw new DOMException("Full", "QuotaExceededError"); });
   await expect(getOrCreateDevice()).rejects.toMatchObject({ name: "QuotaExceededError" });
+});
+
+it("preserves all v1 fitness measurements across WebView import, native restart and mirror writes", async () => {
+  const shared = Array.from({ length: 460 }, (_, index) => makeWorkoutRecord({
+    id: "shared-" + index,
+    sourceApp: "fitness",
+    workoutType: index === 459 ? "cardio" : index % 2 === 0 ? "strength" : "other",
+    durationSeconds: index < 449 ? 0 : index === 459 ? null : index * 2,
+    averageHeartRate: index % 2 === 0 ? 110 : null,
+  }));
+  const records = {
+    fitnessSharedWorkoutRecords: shared,
+    fitnessWeightRecords: [makeWeightRecord({ sourceApp: "fitness" })],
+    workoutRecords: [makeWorkoutRecord()],
+    weightRecords: [makeWeightRecord()],
+    mealRecords: [makeMealRecord()],
+  };
+  const original = makeSnapshot(records);
+  values.set(STORAGE_KEY, JSON.stringify({ version: 2, snapshot: original }));
+  invoke.mockResolvedValueOnce(null).mockResolvedValueOnce(1);
+  const migrated = await new NativeSnapshotStorage().load();
+  expect(migrated).toMatchObject(records);
+  expect(invoke).toHaveBeenLastCalledWith("save_local_snapshot", { expectedRevision: 0, snapshot: migrated });
+  expect(JSON.parse(values.get(STORAGE_KEY)!).snapshot).toMatchObject(records);
+  invoke.mockResolvedValueOnce({ version: 2, revision: 1, snapshot: structuredClone(migrated) })
+    .mockResolvedValueOnce(2);
+  const reopened = new NativeSnapshotStorage();
+  const restored = await reopened.load();
+  expect(restored).toMatchObject(records);
+  await reopened.save(restored);
+  expect(invoke).toHaveBeenLastCalledWith("save_local_snapshot", { expectedRevision: 1, snapshot: restored });
+  expect(JSON.parse(values.get(STORAGE_KEY)!).snapshot).toMatchObject(records);
+});
+
+it("does not mirror an unsupported fitness contract into WebView storage", async () => {
+  const snapshot = {
+    ...makeSnapshot(),
+    fitnessSharedWorkoutRecords: [{ ...makeWorkoutRecord(), contractVersion: 99 }],
+  };
+  invoke.mockResolvedValueOnce({ version: 2, revision: 7, snapshot });
+  const native = new NativeSnapshotStorage();
+  await expect(native.load()).rejects.toThrow("원본");
+  await expect(native.save(makeSnapshot())).rejects.toThrow("먼저");
+  expect(values.has(STORAGE_KEY)).toBe(false);
+  expect(invoke).toHaveBeenCalledTimes(1);
 });
 
 it("imports the previous web envelope including IDs and leaves the original readable", async () => {

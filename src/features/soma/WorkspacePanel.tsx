@@ -58,13 +58,17 @@ interface Props {
   onLogout(all: boolean): Promise<void>;
   onVerified(profile: Profile): void;
   active?: boolean;
+  expired?: boolean;
+  directAccount?: boolean;
+  onResumeEditor?(): void;
   theme?: AuthTheme;
   onClose?(): void;
 }
 
 export function WorkspacePanel({ profile, sync, onLogout, onVerified, active = true,
-  theme = cotekTheme, onClose }: Props) {
-  const { data, phase, lastSuccess } = useSyncExternalStore(sync.subscribe, sync.snapshot);
+  theme = cotekTheme, onClose, expired, directAccount, onResumeEditor }: Props) {
+  const { data, phase: syncPhase, lastSuccess } = useSyncExternalStore(sync.subscribe, sync.snapshot);
+  const phase = expired ? "expired" : syncPhase;
   const [kind, setKind] = useState<Kind>("NOTE");
   const [editing, setEditing] = useState<{ item: Item; base: number } | null>(null);
   const [settings, setSettings] = useState(false);
@@ -97,18 +101,24 @@ export function WorkspacePanel({ profile, sync, onLogout, onVerified, active = t
     catch (e) { setError(e instanceof Error ? e.message : "변경을 저장할 수 없습니다."); }
     finally { setSaving(false); }
   }
-  // Keep the editor mounted on a failed write or background session revocation.
-  // Its uncommitted draft only exists in React until the local write succeeds.
-  if (editing) return <ItemEditor item={editing.item} base={editing.base} sync={sync}
-    blocked={blocked ? phase : null} onBack={() => setEditing(null)} />;
-  if (active && (settings || blocked)) {
+  // A draft lives in the editor until local save. Keep it mounted behind direct account access.
+  const managing = active && (directAccount || (!editing && (settings || blocked)));
+  if (editing || managing) {
     const back = () => { restoreFocus.current = true; setSettings(false); };
-    return <SomaAccount api={native} theme={theme} profile={profile} onLogout={onLogout}
-      onVerified={onVerified} blocked={blocked} onBack={blocked ? undefined : back} onClose={onClose ?? back}>
-      {phase === "storage" && <p className="auth-issue" role="alert">기기 파일을 읽거나 저장할 수 없습니다. 저장 공간과 다른 창을 확인한 뒤 다시 로그인하세요.</p>}
-      {phase === "expired" && <p className="auth-issue" role="alert">세션이 종료됐습니다. 같은 계정으로 다시 로그인하면 대기 중인 편집을 이어서 동기화합니다.</p>}
-      {data.pending.length > 0 && <p>동기화 대기 중인 {data.pending.length}건은 이 기기에 남습니다. 같은 계정으로 다시 로그인하면 전송을 재개합니다.</p>}
-    </SomaAccount>;
+    return <>
+      {editing && <div className={managing ? "hidden" : "contents"}>
+        <ItemEditor item={editing.item} base={editing.base} sync={sync}
+          blocked={blocked ? phase : null} onBack={() => setEditing(null)} />
+      </div>}
+      {managing && <SomaAccount api={native} theme={theme} profile={profile} onLogout={onLogout}
+        onVerified={onVerified} blocked={blocked} logoutDisabled={!!editing || saving}
+        onResumeEditor={editing ? onResumeEditor : undefined}
+        onBack={directAccount ? onClose : blocked ? undefined : back} onClose={onClose ?? back}>
+        {phase === "storage" && <p className="auth-issue" role="alert">기기 파일을 읽거나 저장할 수 없습니다. 저장 공간과 다른 창을 확인한 뒤 다시 로그인하세요.</p>}
+        {phase === "expired" && <p className="auth-issue" role="alert">세션이 종료됐습니다. 같은 계정으로 다시 로그인하면 대기 중인 편집을 이어서 동기화합니다.</p>}
+        {data.pending.length > 0 && <p>동기화 대기 중인 {data.pending.length}건은 이 기기에 남습니다. 같은 계정으로 다시 로그인하면 전송을 재개합니다.</p>}
+      </SomaAccount>}
+    </>;
   }
   return <>
     <div className="flex shrink-0 items-center justify-between gap-1 border-b border-slate-200 px-3 py-1.5 dark:border-neutral-800">

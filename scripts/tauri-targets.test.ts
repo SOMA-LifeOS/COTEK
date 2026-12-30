@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 import { loadConfigFromFile } from "vite";
 import { afterEach, expect, it, vi } from "vitest";
 import base from "../src-tauri/tauri.conf.json";
@@ -16,6 +17,23 @@ it("keeps the Windows installer and native profile identity across display-name 
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+it.each([false, true])("ships hosted SOMA by default and isolates the opt-in lab (lab=%s)", async local => {
+  vi.stubEnv("COTEK_SOMA_PROJECT_REF", undefined);
+  vi.stubEnv("COTEK_SOMA_LOCAL", local ? "1" : undefined);
+  const loaded = await loadConfigFromFile({ command: "build", mode: "production" }, resolve("vite.config.ts"));
+  const project = readFileSync("src-tauri/soma-project.txt", "utf8").trim();
+  expect(project).toMatch(/^[a-z0-9]{20}$/);
+  expect(loaded?.config.define).toMatchObject({
+    "import.meta.env.COTEK_SOMA_CLOUD": JSON.stringify(!local),
+    "import.meta.env.COTEK_SOMA_LOCAL": JSON.stringify(local),
+  });
+  expect(JSON.stringify(loaded?.config.define)).not.toContain(project);
+  if (!local) {
+    expect(loaded?.config.envDir).toBe(false);
+    expect(loaded?.config.envPrefix).toEqual([]);
+  }
 });
 
 it.each([

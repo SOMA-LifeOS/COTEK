@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { editionName, isPersonal, somaLocalEnabled } from "../../app/edition";
+import { ChevronRight, CircleUserRound } from "lucide-react";
+import { editionName, somaLocalEnabled } from "../../app/edition";
 import { useSoma } from "../../features/soma/access";
 
 interface Profile {
@@ -14,28 +15,32 @@ const button = "min-h-11 rounded bg-teal-800 px-3 text-sm font-semibold text-whi
 export function SomaAccountSection() {
   const soma = useSoma();
   if (soma) return (
-    <section className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm dark:border-neutral-800">
-      <h2 className="font-semibold">{editionName} · SOMA 계정</h2>
-      <p className="text-xs leading-5 text-slate-600 dark:text-neutral-400">
-        두 에디션에서 같은 계정으로 로그인하면 SOMA 공간의 메모, 일정, 할 일을 함께 씁니다.
-        기기 기록과 기존 동기화 계정은 그대로 유지됩니다.
-      </p>
-      <button type="button" className={button} onClick={soma.open}>
-        {soma.login ? soma.login + " · SOMA 공간 열기" : "SOMA 로그인 또는 계정 만들기"}
+    <section className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-slate-200 bg-white p-3 text-sm dark:border-neutral-800 dark:bg-black">
+      <button type="button" data-soma-open="" onClick={soma.manage} aria-haspopup="dialog"
+        className="flex min-h-12 min-w-0 grow basis-72 items-center gap-3 rounded-md text-left text-slate-900 hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700 dark:text-neutral-100 dark:hover:text-teal-300 dark:focus-visible:outline-teal-300">
+        <CircleUserRound size={24} aria-hidden className="shrink-0 text-teal-800 dark:text-teal-300" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{soma.login ? "SOMA 계정 관리" : "SOMA 로그인"}</span>
+          <span className="mt-0.5 block break-keep text-xs leading-5 text-slate-600 [overflow-wrap:anywhere] dark:text-neutral-400">
+            {soma.detail}
+          </span>
+        </span>
+        <ChevronRight size={18} aria-hidden className="shrink-0 text-slate-500 dark:text-neutral-400" />
       </button>
+      {soma.login && <button type="button" className="soma-link mx-auto" onClick={soma.open}>
+        SOMA 공간 열기
+      </button>}
     </section>
   );
   return (
     <section className="space-y-2 rounded-md border border-slate-200 p-3 text-sm dark:border-neutral-800">
-      <h2 className="font-semibold">{editionName} · SOMA ID</h2>
+      <h2 className="font-semibold">SOMA 계정</h2>
       <p className="text-xs leading-5 text-slate-600 dark:text-neutral-400">
-        {isPersonal
-          ? "기존 동기화 계정과 데이터는 그대로 유지됩니다. SOMA ID와 자동으로 합쳐지지 않습니다."
-          : "메모, 일정, 할 일은 이 기기에 저장됩니다. SOMA 로그인 후에도 자동 전송되지 않습니다."}
+        메모, 일정, 할 일은 이 기기에 저장됩니다. SOMA에 자동으로 전송되지 않습니다.
       </p>
       {somaLocalEnabled && isTauri()
         ? <LocalAccount />
-        : <p className="text-xs">이 빌드에서는 SOMA 로그인을 사용할 수 없습니다.</p>}
+        : <p className="text-xs leading-5">SOMA에 로그인하려면 {editionName} 앱을 열어 주세요.</p>}
     </section>
   );
 }

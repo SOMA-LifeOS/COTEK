@@ -27,7 +27,7 @@ const viewDescriptions: Record<AppTab, string> = {
   home: "오늘의 상태와 다음 행동",
   records: "날짜별 기록과 상세 내용",
   projects: "프로젝트와 워크스트림 운영",
-  settings: "동기화와 앱 환경",
+  settings: "SOMA 계정과 앱 환경",
 };
 
 function getSaveLabel(saveState: SaveState): string {
@@ -44,6 +44,15 @@ function getSaveLabel(saveState: SaveState): string {
   }
 
   return "대기 중";
+}
+
+function getMobileSaveLabel(saveState: SaveState) {
+  switch (saveState) {
+    case "error": return "이 기기에 저장하지 못했습니다";
+    case "saving": return "이 기기에 저장 중";
+    case "saved": return "이 기기에 자동 저장됨";
+    case "idle": return "이 기기에 저장";
+  }
 }
 
 function getSyncClasses(mode: SyncStatus["mode"]): string {
@@ -68,9 +77,8 @@ export function HeaderBar({
   syncStatus,
   saveState,
 }: HeaderBarProps) {
-  const ios = getPlatformCapabilities().isIOS;
+  const { isIOS: ios, isAndroidLike: mobile } = getPlatformCapabilities();
   const soma = useSoma();
-  const DeviceIcon = ios ? Smartphone : Monitor;
   const SyncIcon =
     syncStatus.mode === "offline" || syncStatus.mode === "local-only"
       ? CloudOff
@@ -90,57 +98,72 @@ export function HeaderBar({
           </p>}
         </div>
 
-        {soma && <button type="button" className="ml-auto flex min-h-10 min-w-0 items-center gap-1.5 rounded-lg border border-teal-600/30 px-3 text-xs font-semibold text-teal-800 dark:text-teal-300"
+        {soma && activeView !== "settings" && <button type="button" aria-haspopup="dialog" className="ml-auto flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border border-teal-600/30 px-3 text-xs font-semibold text-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700 dark:text-teal-300 dark:focus-visible:outline-teal-300"
           data-soma-open="" onClick={soma.open}><Cloud size={15} aria-hidden /><span className="truncate">{soma.login ? "SOMA · " + soma.login : "SOMA 로그인"}</span></button>}
         {!ios && <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-neutral-400">
           {APP_TAB_LABELS[activeView]}
         </span>}
       </div>
 
-      <div className="os-device-status mt-2 grid grid-cols-3 gap-2 text-[11px]">
-        <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 text-slate-700 dark:border-neutral-800 dark:bg-black dark:text-neutral-300">
-          <DeviceIcon
-            className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300"
-            aria-hidden="true"
-          />
-          <span className="min-w-0 truncate" title={device?.name}>
-            {device?.name ?? "기기 확인 중"}
+      {mobile ? (
+        <div className="os-device-status mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-neutral-300"
+          role="status" aria-atomic="true">
+          <span className={saveState === "error"
+            ? "inline-flex items-center gap-1.5 text-red-700 dark:text-red-300" : "inline-flex items-center gap-1.5"}>
+            <Smartphone size={14} aria-hidden />
+            {getMobileSaveLabel(saveState)}
           </span>
+          {syncStatus.mode !== "local-only" &&
+            <span className={syncStatus.mode === "error" ? "text-red-700 dark:text-red-300" : undefined}>
+              {getSyncStatusLabel(syncStatus.mode)}
+            </span>}
         </div>
+      ) : (
+        <div className="os-device-status mt-2 grid grid-cols-3 gap-2 text-[11px]">
+          <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 text-slate-700 dark:border-neutral-800 dark:bg-black dark:text-neutral-300">
+            <Monitor
+              className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300"
+              aria-hidden="true"
+            />
+            <span className="min-w-0 truncate" title={device?.name}>
+              {device?.name ?? "기기 확인 중"}
+            </span>
+          </div>
 
-        <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 text-slate-700 dark:border-neutral-800 dark:bg-black dark:text-neutral-300">
-          <HardDrive
-            className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300"
-            aria-hidden="true"
-          />
-          <span role="status" className="min-w-0 truncate">{getSaveLabel(saveState)}</span>
-        </div>
+          <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 text-slate-700 dark:border-neutral-800 dark:bg-black dark:text-neutral-300">
+            <HardDrive
+              className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300"
+              aria-hidden="true"
+            />
+            <span role="status" className="min-w-0 truncate">{getSaveLabel(saveState)}</span>
+          </div>
 
-        <div
-          className={`flex h-8 min-w-0 items-center gap-1.5 rounded-md border px-2 ${getSyncClasses(
-            syncStatus.mode,
-          )}`}
-          title={getSyncStatusDescription(syncStatus)}
-        >
-          <SyncIcon
-            className={
-              syncStatus.mode === "syncing"
-                ? "h-4 w-4 shrink-0 animate-spin"
-                : "h-4 w-4 shrink-0"
-            }
-            aria-hidden="true"
-          />
-          <span className="min-w-0 truncate">{getSyncStatusLabel(syncStatus.mode)}</span>
-          <span
-            className={
-              syncStatus.isOnline
-                ? "h-2 w-2 shrink-0 rounded-full bg-emerald-500"
-                : "h-2 w-2 shrink-0 rounded-full bg-slate-400"
-            }
-            aria-label={syncStatus.isOnline ? "온라인" : "오프라인"}
-          />
+          <div
+            className={`flex h-8 min-w-0 items-center gap-1.5 rounded-md border px-2 ${getSyncClasses(
+              syncStatus.mode,
+            )}`}
+            title={getSyncStatusDescription(syncStatus)}
+          >
+            <SyncIcon
+              className={
+                syncStatus.mode === "syncing"
+                  ? "h-4 w-4 shrink-0 animate-spin"
+                  : "h-4 w-4 shrink-0"
+              }
+              aria-hidden="true"
+            />
+            <span className="min-w-0 truncate">{getSyncStatusLabel(syncStatus.mode)}</span>
+            <span
+              className={
+                syncStatus.isOnline
+                  ? "h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                  : "h-2 w-2 shrink-0 rounded-full bg-slate-400"
+              }
+              aria-label={syncStatus.isOnline ? "온라인" : "오프라인"}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }

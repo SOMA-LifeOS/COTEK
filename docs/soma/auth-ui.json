@@ -3,6 +3,10 @@
   "version": "1.1",
   "spec": "https://github.com/Yeon-sik/SOMA/tree/e4654c38e6b3e4690b77f1d59f46f75fc9d0cb06/design/auth",
   "implementation": [
+    "src/components/SettingsPanel.tsx",
+    "src/components/settings/SomaAccountSection.tsx",
+    "src/features/soma/access.ts",
+    "src/features/soma/WorkspacePanel.tsx",
     "src/features/soma/auth/SomaAuthScreen.tsx",
     "src/features/soma/auth/SomaAccount.tsx",
     "src/features/soma/auth/authTheme.ts",
@@ -22,6 +26,7 @@
       "scripts/ios-smoke/WebTests/flows.js"
     ],
     "account": [
+      "src/features/soma/AccountSettings.test.tsx",
       "src/features/soma/WorkspacePanel.test.tsx",
       "scripts/ios-smoke/WebTests/flows.js"
     ],

@@ -2,13 +2,13 @@
 
 > SOMA Personal Ecosystem의 통합 운영 제품. 기존 Personal-OS 명칭은 호환성·과거 문서 참조에 남을 수 있습니다.
 
-Personal OS는 Tauri v2, React, TypeScript, Vite, Tailwind CSS와 Supabase로 구성한 로컬 우선 개인 기록 앱입니다. 메모·할 일·운동·식사·체중과 프로젝트·워크스트림 기록을 로컬 snapshot에 저장합니다. Supabase 설정 없이도 로컬에서 사용할 수 있고, 설정과 로그인이 완료되면 지원하는 기록을 같은 계정의 기기 사이에서 동기화합니다.
+Personal OS는 Tauri v2, React, TypeScript, Vite, Tailwind CSS와 Supabase로 구성한 로컬 우선 개인 기록 앱입니다. 메모·할 일·운동·식사·체중과 프로젝트·워크스트림 기록을 로컬 snapshot에 저장합니다. 기기 기록은 로그인 없이 사용할 수 있습니다. 별도 SOMA 공간에서는 로그인한 계정의 메모, 일정, 할 일을 기기 간에 동기화합니다.
 
 Windows·Android·iOS 앱은 같은 React 화면과 기록·동기화 코드를 사용합니다. 처음 실행할 때는 [개발과 검증](#개발과-검증)의 대상별 명령을 사용하세요. 설치·배포 전 확인 항목은 [릴리스 준비 문서](docs/RELEASE_READINESS.md)에 있습니다.
 
 ## 에디션 선택
 
-[COTEK 개인용과 Public의 차이 및 빌드 방법](docs/COTEK_EDITIONS.md)을 먼저 확인하세요. SOMA 연결 빌드에서 로그인하지 않았다면 [SOMA 로그인](docs/soma/README.md)이 먼저 열립니다. **아이디 없이 사용**을 누르면 이 기기에만 기록합니다. 기기 화면 상단의 **SOMA 로그인**으로 언제든 계정 공간을 열 수 있습니다. 이메일 인증 또는 초대 코드로 가입한 뒤 두 에디션에서 같은 계정으로 로그인하면 그 공간에 새로 작성한 메모, 일정, 할 일이 동기화됩니다. 초대 가입자는 아이디로 로그인하고, 계정 관리에서 인증한 이메일로도 로그인할 수 있습니다. 기존 기기 기록과 기존 동기화 계정은 별도로 유지합니다. 아래의 기존 Supabase 직접 연결과 개인 개발 도구는 개인용에만 해당합니다.
+[COTEK 개인용과 Public의 차이 및 빌드 방법](docs/COTEK_EDITIONS.md)을 먼저 확인하세요. 개인용과 공개용 네이티브 앱에서 로그인하지 않았다면 [SOMA 로그인](docs/soma/README.md)이 먼저 열립니다. **아이디 없이 사용**을 누르면 이 기기에만 기록합니다. 기기 화면 상단의 **SOMA 로그인**으로 언제든 계정 공간을 열 수 있습니다. 이메일 인증 또는 초대 코드로 가입한 뒤 두 에디션에서 같은 계정으로 로그인하면 그 공간에 새로 작성한 메모, 일정, 할 일이 동기화됩니다. 초대 가입자는 아이디로 로그인하고, 계정 관리에서 인증한 이메일로도 로그인할 수 있습니다. 기존 기기 기록과 기존 동기화 계정은 별도로 유지합니다. 설정 첫 항목에서 로그인과 계정 관리를 엽니다. 기존 Supabase 연결 입력은 제거했습니다. 웹 미리보기는 기기 저장만 지원합니다.
 
 ## 현재 기능
 
@@ -18,7 +18,7 @@ Windows·Android·iOS 앱은 같은 React 화면과 기록·동기화 코드를 
 - 생산성, 영양, 체중 추이와 월간 캘린더 표시
 - 선택한 날짜에서 메모·할 일·운동·식사·체중 빠른 추가
 - 운동·식사·체중 soft delete와 제한 시간 내 실행 취소
-- 같은 Supabase 프로젝트에 CashOS의 `finance_summary_daily` view가 있을 때 일별 수입·지출 요약 표시
+- 수입·지출 원본은 LUCA에서 확인합니다. 기존 재무 요약은 읽기 권한이 있는 별도 연결에서만 열립니다.
 
 ### 메모와 할 일
 
@@ -52,7 +52,7 @@ Windows·Android·iOS 앱은 같은 React 화면과 기록·동기화 코드를 
 - 프로젝트, 마일스톤, 작업, 아이디어, 이력과 여러 프로젝트를 묶는 워크스트림을 기록합니다.
 - Project Workspace는 이 기록을 편집하고 GitHub 저장소 정보를 읽기 전용으로 연결합니다.
 - Windows와 iOS에서 Knowledge Vault는 선택한 폴더에 프로젝트·워크스트림·지식 문서를 Markdown으로 저장합니다. iOS에서는 시스템 파일 선택기를 사용합니다.
-- Windows와 iOS 설정에서 여는 별도 Supabase DB Editor는 온라인 연결과 PAT를 사용해 빌드할 때 허용한 프로젝트의 테이블만 조회하고, 기본 키로 지정한 한 행의 변경된 열을 갱신합니다. 로컬 기록 동기화와 별도 흐름이며 원격 권한은 해당 프로젝트에서 확인합니다.
+- 개인용 로컬 개발 빌드에서 여는 별도 Supabase DB Editor는 온라인 연결과 PAT를 사용해 빌드할 때 허용한 프로젝트의 테이블만 조회하고, 기본 키로 지정한 한 행의 변경된 열을 갱신합니다. 로컬 기록 동기화와 별도 흐름이며 원격 권한은 해당 프로젝트에서 확인합니다.
 
 ## 기술 스택
 
@@ -161,7 +161,11 @@ LocalDataSnapshot
 
 기존 Fitness 기록 row는 `sourceApp`, `scope`, `metadata`, `contractVersion`을 사용합니다. v1 호환 경로는 [Fitness Record Contract v1](docs/FITNESS_RECORD_CONTRACT_V1.md), 완료 운동 요약의 별도 읽기 모델은 [Fitness Summary Projection v2](docs/FITNESS_SUMMARY_PROJECTION_V2.md)를 따릅니다.
 
-## 저장과 동기화 순서
+## 저장과 동기화
+
+일반 빌드에서는 네이티브 인증으로 `soma-cotek/v1`을 호출합니다. 계정별 저장소에는 SOMA 공간에서 작성한 메모·일정·할 일과 전송 대기 변경만 담습니다. 설치에 남아 있는 이전 계정과 기기 기록은 서버로 보내지 않습니다. [COTEK 배포판과 SOMA 로그인](docs/COTEK_EDITIONS.md)에서 빌드와 데이터 보존 규칙을 확인할 수 있습니다.
+
+### 이전 동기화 모듈의 처리 순서
 
 1. runtime 설정과 로컬 device 정보를 읽습니다.
 2. 로컬 스냅샷을 먼저 읽어 화면을 복원합니다. 네이티브 앱은 첫 업데이트에서 기존 WebView 스냅샷을 가져옵니다. 이후에는 파일을 디스크에 반영한 뒤 저장 완료를 표시합니다. 읽기 실패 시 오류를 표시합니다.
@@ -174,54 +178,15 @@ LocalDataSnapshot
 
 로컬 snapshot 복원과 원격 동기화의 성공 여부는 별도로 표시합니다. Auth 또는 원격 요청 오류가 로컬 저장 성공을 뜻하거나 부정하지 않으며, 실제 다중 기기 동기화는 대상 Supabase 프로젝트에서 별도 확인이 필요합니다.
 
-## Supabase 설정
+### 이전 연결의 보존 범위
 
-Supabase를 사용하지 않으면 별도 설정 없이 local-only mode로 실행할 수 있습니다.
-
-동기화를 사용하려면 Project URL과 anon/publishable key를 다음 순서로
-제공합니다.
-
-1. 완전한 Vite build-managed config: `VITE_SUPABASE_URL`,
-   `VITE_SUPABASE_ANON_KEY`
-2. 완전한 Tauri runtime env config: `SUPABASE_URL`,
-   `SUPABASE_ANON_KEY` (`VITE_SUPABASE_*`도 runtime 파일에서 호환 지원)
-3. 위 두 managed config가 없거나 불완전할 때 설정 화면의 local manual fallback
-
-Vite build-managed config 또는 Tauri runtime env config가 활성화되면 설정 화면에서
-URL/key 입력을 숨기고 앱이 관리하는 연결로 표시합니다. 이때 backend만 공통으로
-사용하며, 각 사용자는 자신의 이메일과 비밀번호로 사용자별 Supabase Auth account에
-로그인합니다. 수동 `USER_ID`는 지원하지 않으며, row의 `user_id`는 인증 세션의
-`auth.users.id`를 문자열로 저장합니다.
-
-```env
-# Tauri runtime env
-SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-SUPABASE_ANON_KEY=YOUR_ANON_OR_PUBLISHABLE_KEY
-
-# Vite build-managed env
-VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_ANON_OR_PUBLISHABLE_KEY
-```
-
-Tauri runtime env 탐색 순서는 다음과 같습니다.
-
-1. `YEONSIK_NOTE_ENV`가 가리키는 파일
-2. 앱 설정 폴더의 `.env`
-3. 앱 설정 폴더의 `yeonsik-note.env`
-4. 실행 파일 폴더의 `.env`
-5. 실행 파일 폴더의 `yeonsik-note.env`
-6. 현재 작업 폴더의 `.env`
-
-동일 로컬 데이터는 최초 연결된 Auth 계정에 binding되며, 다른 계정으로 자동
-전환하지 않습니다. 저장된 binding은 managed/manual config의 canonical Supabase
-project URL 또는 project ref가 같을 때만 승계합니다. 같은 project에서 anon key만
-교체된 경우에는 binding을 유지하고, 다른 project로 바뀌면 binding을 제거합니다.
+기존 Supabase 세션, 사용자 연결 정보와 전송 대기열은 그대로 둡니다. 일반 앱은 이전 세션을 열거나 갱신하지 않습니다. 사용자에게 프로젝트 주소나 키 입력을 요구하지 않습니다. 아래는 이전 데이터의 이관과 개발용 회귀 검사에 쓰는 계약입니다.
 
 DB 변경 절차, migration 순서와 RLS 검증은 [Supabase 운영 문서](supabase/README.codex.md)를 따르세요. `supabase/schema.sql`은 현재 개발 스키마 snapshot이고 `supabase/migrations/*.sql`이 변경 이력의 기준입니다. 저장소에 migration이 있다는 사실만으로 특정 원격 프로젝트에 적용되었다고 판단하면 안 됩니다.
 
-## Supabase와 저장소 간 계약
+### 이전 Supabase와 저장소 간 계약
 
-Personal OS가 직접 동기화하는 테이블은 다음과 같습니다.
+이전 Personal OS의 동기화 대상이었던 테이블입니다.
 
 - `devices`
 - `notes`

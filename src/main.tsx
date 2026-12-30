@@ -1,4 +1,4 @@
-import { isPersonal } from "./app/edition";
+import { isPersonal, somaLocalEnabled } from "./app/edition";
 import React from "react";
 import ReactDOM, { type Root } from "react-dom/client";
 import { getPlatformCapabilities, isTauriRuntime } from "@personal-os/platform/capabilities";
@@ -112,7 +112,7 @@ function renderDomFallback(caughtError: unknown): void {
 export async function resolveRoot() {
   if (isPersonal && isTauriRuntime()) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    if (getCurrentWindow().label === "db-editor") {
+    if (somaLocalEnabled && getCurrentWindow().label === "db-editor") {
       const { DbEditorApp } = await import("./features/db-editor/DbEditorApp");
       return <DbEditorApp />;
     }
