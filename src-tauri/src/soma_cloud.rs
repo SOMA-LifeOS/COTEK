@@ -67,6 +67,7 @@ struct LinkedEmail {
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Operation {
+    DopaSummary,
     Changes { cursor: u64 },
     Save { command: Value },
 }
@@ -234,6 +235,10 @@ impl Cloud {
 impl Session {
     async fn sync(&self, operation: Operation) -> Result<Value, &'static str> {
         let (route, payload) = match operation {
+            Operation::DopaSummary => (
+                "dopa/summary",
+                json!({"installation":self.installation,"consent":"dopa-summary-v1"}),
+            ),
             Operation::Changes { cursor } => (
                 "cotek/changes",
                 json!({"installation":self.installation,"cursor":cursor}),

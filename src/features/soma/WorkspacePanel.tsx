@@ -3,6 +3,7 @@ import { CalendarDays, CheckSquare2, FileText, Plus, RefreshCw, Settings2 } from
 import type { Item, Kind, Profile, Row, Workspace } from "./model";
 import { blank, key, labels, values, visibleRows } from "./model";
 import type { SyncPhase, WorkspaceSync } from "./sync";
+import { DopaSummary } from "./DopaSummary";
 import { ItemEditor } from "./ItemEditor";
 import { SomaAccount } from "./auth/SomaAccount";
 import { cotekTheme, type AuthTheme } from "./auth/authTheme";
@@ -150,6 +151,7 @@ export function WorkspacePanel({ profile, sync, onLogout, onVerified, active = t
         })}
       </nav>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+        {active && phase === "ready" && <DopaSummary key={profile.nonce} profile={profile} />}
         {phase === "offline" && <p className="soma-notice">기기에 먼저 저장합니다. 연결되면 자동으로 다시 시도합니다.</p>}
         {error && <p className="soma-error" role="alert">{error}</p>}
         {issues.map(id => <Issue key={id} id={id} data={data} disabled={readOnly || phase !== "ready"}
